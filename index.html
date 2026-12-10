@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Te Abrazo</title>
-<meta name="claude:search" content="Te Abrazo es un prototipo de app móvil de apoyo emocional anónimo, en español. Tiene un muro de publicaciones con categorías donde se dan abrazos y respuestas, un lienzo donde lo escrito se deshace en polvo, una sala nocturna de silencio con respiración guiada y una sección de líneas de ayuda con un cuestionario privado sobre el alcohol. Se parece a una red social de apoyo mutuo.">
+<meta name="claude:search" content="Te Abrazo es un prototipo de app móvil de apoyo emocional anónimo, en español. Tiene un muro de publicaciones con categorías donde se dan abrazos y respuestas, un lienzo donde lo escrito se deshace en polvo, una sala nocturna de silencio con respiración guiada y una sección de líneas de ayuda con un cuestionario privado sobre el alcohol. Es una red social de apoyo mutuo con reportes y panel de moderación.">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE tierno, calmado, cercano. IDEA una carta que se dobla y se entrega; el muro como tablero de notas de apoyo.
@@ -50,9 +51,13 @@ main{flex:1;padding:12px 12px 150px}
 .tag{margin-left:auto;font-size:13px;font-weight:700;color:var(--blue);background:var(--blue2);padding:3px 10px;border-radius:10px;white-space:nowrap}
 .txt{margin:10px 2px;white-space:pre-line;overflow-wrap:anywhere;font-size:16px}
 .more{color:var(--blue);font-weight:700;font-size:14px;min-height:32px;padding:0}
-.acts{display:grid;grid-template-columns:1fr 1.3fr 1.3fr;border-top:1px solid var(--line);margin-top:6px}
+.acts{display:grid;grid-template-columns:48px 48px 1fr 1fr;border-top:1px solid var(--line);margin-top:6px}
 .acts button{font-size:14px;font-weight:700;color:var(--mute)}
 .acts .hug{color:var(--coral);border-inline:1px solid var(--line)}
+.flag{font-size:13px;font-weight:800;color:var(--red);margin:8px 2px 0}
+.confirm{background:var(--bg);border-radius:14px;padding:10px 12px;margin:6px 0 10px;font-size:15px;font-weight:700}
+.com{display:flex;align-items:center;gap:6px}.com span{flex:1}.com button{min-height:36px;width:36px;flex:none;font-size:14px}
+.msg{position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:60;background:var(--ink);color:var(--bg);font-weight:800;font-size:15px;padding:10px 16px;border-radius:14px;max-width:92vw;text-align:center}
 .acts .hug.did{background:var(--coral2)}
 .acts .rep{color:var(--blue)}
 .coms{border-top:1px solid var(--line);padding:8px 0}
@@ -78,7 +83,6 @@ main{flex:1;padding:12px 12px 150px}
   <div class="quote"><small id="qday"></small><p id="qtxt"></p><cite id="qaut"></cite></div>
   <button class="hatcard" id="hatCard"><span>🎩</span><div><b>Saca una pregunta del sombrero</b><small>¿No sabes qué escribir? Mete la mano y responde lo que salga.</small></div></button>
   <div class="chips" id="filters"></div>
-  <p class="note" id="sampleNote">Las primeras publicaciones son de ejemplo para ver cómo se ve el muro.</p>
   <div id="feed"></div>
 </section>
 
@@ -146,12 +150,18 @@ h2{font-size:26px;line-height:1.1;margin:8px 4px 4px;text-wrap:balance}
   </details>
   <div class="card"><b>Nuestro compromiso</b><br>Aquí te escuchan personas, no profesionales de guardia. Si lo que sientes es muy fuerte, habla hoy con alguien de confianza o con una de estas líneas.</div>
 </section>
-</main>
 
+<style>
+.qi{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.danger{background:var(--red);color:#fff;font-weight:800;border-radius:14px;padding:0 14px;font-size:14px}
+</style>
+<section id="v-moderar" class="hide"><h2>Moderación</h2><p class="lead">Publicaciones y comentarios reportados. Con 3 reportes se ocultan solos hasta que decidas.</p><div id="queue"></div></section>
+</main>
+<div class="msg hide" id="msg" role="status"></div>
 <button class="fab" id="fab">✍️ Formular una pregunta</button>
 
 <style>
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom)}
 nav button{display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:800;color:var(--mute);padding:6px 0;min-height:60px}
 nav button span{font-size:22px;line-height:1.2}
 nav button.on{color:var(--blue)}
@@ -161,6 +171,7 @@ nav button.on{color:var(--blue)}
   <button data-go="soltar"><span>🍃</span>Soltar</button>
   <button data-go="silencio"><span>🌙</span>Silencio</button>
   <button data-go="ayuda"><span>🆘</span>Ayuda</button>
+  <button data-go="moderar" id="navMod" class="hide"><span>🛡️</span>Moderar</button>
 </nav>
 
 <style>
@@ -206,41 +217,64 @@ const AV=['🌊','🌿','🌙','🕊️','🌻','🍃','⭐','🌸','🦋','🌾
 const HAT=['¿Qué pequeña cosa te hizo sonreír en las últimas 24 horas?','Si hoy fuera un color, ¿cuál representaría tu energía?','¿Cuál es el rincón de tu casa donde sientes más paz?','Si pudieras detener el tiempo una hora hoy, ¿qué harías?','¿Qué palabra amable le dirías hoy a la persona del espejo?','¿Qué sonido de la naturaleza calma tu mente?','Si pudieras escribirle una carta de gracias a alguien de tu pasado, ¿a quién?','¿Qué canción te lleva a un momento feliz?','¿Qué preocupación meterías hoy en un baúl para no cargarla?','¿A quién te gustaría darle un abrazo ahora mismo?'];
 const RISK=/suicid|matarme|quitarme la vida|no quiero vivir|no quiero seguir|hacerme da[ñn]o|acabar con todo|morir(me)?\b|desaparecer para siempre/i;
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
-const SAMPLE=[
- {id:'s1',av:'🌧️',au:'NubeTibia',t:Date.now()-36e5*2,cat:'Ansiedad',txt:'Llevo tres noches sin dormir bien. Me acuesto y la cabeza no para de dar vueltas con cosas del trabajo. ¿A alguien le ha funcionado algo para apagar la mente de noche?',hugs:14,coms:[{au:'FaroSereno',av:'🌊',txt:'A mí me ayuda escribir todo en un papel antes de acostarme. Como sacarlo de la cabeza. Un abrazo.'}]},
- {id:'s2',av:'🌻',au:'RíoValiente',t:Date.now()-36e5*5,cat:'Familia y niños',txt:'Hoy mi hija me dijo que estaba orgullosa de mí. Llevaba semanas sintiéndome un mal padre. Solo quería contarlo en algún lado.',hugs:41,coms:[]},
- {id:'s3',av:'🍃',au:'CaminanteAzul',t:Date.now()-36e5*9,cat:'Depresión y apatía',txt:'Hay días en que levantarme de la cama ya es una victoria. Hoy lo logré y me bañé. Parece poco pero para mí no lo es.',hugs:63,coms:[{au:'LunaClara',av:'🌙',txt:'No es poco. Es muchísimo. Orgullosa de ti.'},{au:'BrisaPaciente',av:'🕊️',txt:'Te entiendo perfecto. Un paso a la vez.'}]}
-];
-let me=S.get('me',null), posts=S.get('posts',null)||SAMPLE, hidden=S.get('hidden',[]), hugged=S.get('hugged',[]);
-let filter='Todas', openC=null, expanded={}, cat='General', view='muro';
-const save=()=>{S.set('posts',posts);S.set('hidden',hidden);S.set('hugged',hugged)};
-const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
+/* ===== Conexión con la base de datos (Supabase) ===== */
+const sb=window.supabase.createClient('https://vfjpqiwswqeymtwqpflf.supabase.co','sb_publishable_RIfTWOX_s2FyruUcWz_kNg_j37pRPN-');
+let me=null, posts=[], myHugs=new Set(), hidden=S.get('hidden',[]), coms={}, isAdmin=false, busy=false;
+let filter='Todas', openC=null, expanded={}, cat='General', view='muro', ask=null;
+const ago=t=>{const m=Math.round((Date.now()-new Date(t).getTime())/6e4);return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
+function msg(t){const m=$('msg');m.textContent=t;m.classList.remove('hide');clearTimeout(m._t);m._t=setTimeout(()=>m.classList.add('hide'),3500)}
+
+async function loadFeed(){
+ if(!me)return;
+ let q=sb.from('feed').select('*').order('created_at',{ascending:false}).limit(80);
+ if(filter!=='Todas')q=q.eq('category',filter);
+ const {data,error}=await q;
+ if(error){msg('No se pudo cargar el muro. Revisa tu conexión.');return}
+ posts=data||[];
+ const {data:h}=await sb.from('hugs').select('post_id').eq('user_id',me.id);
+ myHugs=new Set((h||[]).map(x=>x.post_id));
+ renderFeed();
+}
+async function loadComs(id){const {data}=await sb.from('comment_feed').select('*').eq('post_id',id).order('created_at');coms[id]=data||[];renderFeed()}
 
 function renderFilters(){$('filters').innerHTML=['Todas',...CATS.map(c=>c[0])].map(c=>`<button class="chip ${c===filter?'on':''}" data-f="${esc(c)}">${c==='Todas'?'✨':ICON[c]} ${esc(c)}</button>`).join('')}
 function renderFeed(){
- const list=posts.filter(p=>!hidden.includes(p.id)&&(filter==='Todas'||p.cat===filter));
- $('sampleNote').classList.toggle('hide',!posts.some(p=>p.id.startsWith('s')));
+ const list=posts.filter(p=>!hidden.includes(p.id));
  $('feed').innerHTML=list.length?list.map(p=>{
-  const long=p.txt.length>260&&!expanded[p.id], did=hugged.includes(p.id);
-  return `<article class="post" data-id="${esc(p.id)}">
-   <div class="ph"><div class="av">${esc(p.av)}</div><div><b>${esc(p.au)}</b><small>${ago(p.t)}</small></div><span class="tag">${ICON[p.cat]||''} ${esc(p.cat)}</span></div>
-   <div class="txt">${esc(long?p.txt.slice(0,260)+'…':p.txt)}</div>${long?'<button class="more" data-a="more">Mostrar el texto completo</button>':''}
-   <div class="acts"><button data-a="hide">✕ Ocultar</button><button class="hug ${did?'did':''}" data-a="hug">🫂 Abrazar (${p.hugs})</button><button class="rep" data-a="rep">💬 Responder (${p.coms.length})</button></div>
-   ${openC===p.id?`<div class="coms">${p.coms.map(c=>`<div class="com"><b>${esc(c.av)} ${esc(c.au)}:</b>${esc(c.txt)}</div>`).join('')}
-    <div class="reply"><input maxlength="500" placeholder="Escribe una palabra de apoyo..." data-in="${esc(p.id)}"><button class="send" data-a="send">Enviar</button></div></div>`:''}
+  const long=p.body.length>260&&!expanded[p.id], did=myHugs.has(p.id), mine=p.author===me.id, cs=coms[p.id];
+  return `<article class="post" data-id="${p.id}">
+   <div class="ph"><div class="av">${esc(p.avatar)}</div><div><b>${esc(p.name)}</b><small>${ago(p.created_at)}</small></div><span class="tag">${ICON[p.category]||''} ${esc(p.category)}</span></div>
+   ${p.hidden?'<p class="flag">Oculta por reportes. Solo tú la ves.</p>':''}
+   <div class="txt">${esc(long?p.body.slice(0,260)+'…':p.body)}</div>${long?'<button class="more" data-a="more">Mostrar el texto completo</button>':''}
+   <div class="acts">${mine?'<button data-a="askdel" aria-label="Borrar">🗑️</button>':'<button data-a="askrep" aria-label="Reportar">⚠️</button>'}<button data-a="hide" aria-label="Ocultar">✕</button><button class="hug ${did?'did':''}" data-a="hug">🫂 Abrazar (${p.hugs})</button><button class="rep" data-a="rep">💬 Responder (${p.ncom})</button></div>
+   ${ask===p.id+':rep'?'<div class="confirm">¿Reportar esta publicación por ser dañina o irrespetuosa?<div class="row"><button class="danger" data-a="report">Sí, reportar</button><button class="hat" data-a="cancel">Cancelar</button></div></div>':''}
+   ${ask===p.id+':del'?'<div class="confirm">¿Borrar tu publicación? No se puede deshacer.<div class="row"><button class="danger" data-a="del">Sí, borrar</button><button class="hat" data-a="cancel">Cancelar</button></div></div>':''}
+   ${openC===p.id?`<div class="coms">${cs?cs.map(c=>`<div class="com"><span><b>${esc(c.avatar)} ${esc(c.name)}:</b> ${esc(c.body)}</span>${c.author===me.id?`<button data-a="cdel" data-c="${c.id}" aria-label="Borrar comentario">🗑️</button>`:`<button data-a="crep" data-c="${c.id}" aria-label="Reportar comentario">⚠️</button>`}</div>`).join(''):'<p class="note">Cargando…</p>'}
+    <div class="reply"><input maxlength="500" placeholder="Escribe una palabra de apoyo..." data-in="${p.id}"><button class="send" data-a="send">Enviar</button></div></div>`:''}
   </article>`}).join(''):'<p class="empty">Todavía no hay publicaciones aquí. Sé la primera persona en escribir. 🫂</p>';
 }
-$('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;renderFilters();renderFeed()}};
-$('feed').onclick=e=>{
- const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('.post').dataset.id;const p=posts.find(x=>x.id===id);
- const a=b.dataset.a;
+$('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;renderFilters();loadFeed()}};
+$('feed').onclick=async e=>{
+ const b=e.target.closest('[data-a]');if(!b||busy)return;const id=Number(b.closest('.post').dataset.id);const p=posts.find(x=>x.id===id);const a=b.dataset.a;
+ busy=true;try{
  if(a==='more')expanded[id]=true;
- if(a==='hide')hidden.push(id);
- if(a==='hug'){if(hugged.includes(id)){hugged=hugged.filter(x=>x!==id);p.hugs--}else{hugged.push(id);p.hugs++}}
- if(a==='rep')openC=openC===id?null:id;
- if(a==='send'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;p.coms.push({au:me.name,av:me.av,txt:v})}
- save();renderFeed();
- if(a==='rep'&&openC)document.querySelector(`[data-in="${CSS.escape(id)}"]`)?.focus();
+ if(a==='hide'){hidden.push(id);S.set('hidden',hidden)}
+ if(a==='askrep')ask=id+':rep';
+ if(a==='askdel')ask=id+':del';
+ if(a==='cancel')ask=null;
+ if(a==='hug'){
+  if(myHugs.has(id)){const {error}=await sb.from('hugs').delete().eq('post_id',id).eq('user_id',me.id);if(!error){myHugs.delete(id);p.hugs--}}
+  else{const {error}=await sb.from('hugs').insert({post_id:id});if(!error||error.code==='23505'){if(!error)p.hugs++;myHugs.add(id)}else msg('No se pudo enviar el abrazo.')}
+ }
+ if(a==='report'){ask=null;const {error}=await sb.from('reports').insert({post_id:id});
+  msg(error&&error.code!=='23505'?'No se pudo enviar el reporte.':'Gracias. Con 3 reportes la publicación se oculta sola.');if(!error||error.code==='23505'){hidden.push(id);S.set('hidden',hidden)}}
+ if(a==='del'){ask=null;const {error}=await sb.from('posts').delete().eq('id',id);if(error)msg('No se pudo borrar.');else posts=posts.filter(x=>x.id!==id)}
+ if(a==='rep'){openC=openC===id?null:id;if(openC){renderFeed();await loadComs(id);document.querySelector(`[data-in="${id}"]`)?.focus();return}}
+ if(a==='send'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;const {error}=await sb.from('comments').insert({post_id:id,body:v});if(error){msg('No se pudo enviar tu comentario.');return}p.ncom++;await loadComs(id);return}
+ if(a==='crep'){const {error}=await sb.from('reports').insert({comment_id:Number(b.dataset.c)});msg(error&&error.code!=='23505'?'No se pudo enviar el reporte.':'Gracias. Lo revisaremos.');return}
+ if(a==='cdel'){const {error}=await sb.from('comments').delete().eq('id',Number(b.dataset.c));if(!error){p.ncom--;await loadComs(id)}return}
+ renderFeed();
+ }finally{busy=false}
 };
 $('feed').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.in)e.target.nextElementSibling.click()});
 
@@ -252,16 +286,35 @@ $('qtext').oninput=upd;
 $('fab').onclick=()=>{$('compose').classList.remove('hide');renderCats();upd();$('qtext').focus()};
 $('closeC').onclick=()=>$('compose').classList.add('hide');
 $('hatBtn').onclick=()=>{const q=rnd(HAT);$('hatQ').textContent='🎩 '+q;$('hatQ').classList.remove('hide');$('hatQ').dataset.q=q};
-$('publish').onclick=()=>{
+$('publish').onclick=async()=>{
  const v=$('qtext').value.trim();if(v.length<10)return;const q=$('hatQ').dataset.q;
- posts.unshift({id:'p'+Date.now(),av:me.av,au:me.name,t:Date.now(),cat,txt:(q&&!$('hatQ').classList.contains('hide')?`🎩 ${q}\n\n`:'')+v,hugs:0,coms:[]});
- $('qtext').value='';$('hatQ').classList.add('hide');delete $('hatQ').dataset.q;$('compose').classList.add('hide');filter='Todas';save();renderFilters();renderFeed();go('muro');scrollTo({top:0,behavior:'smooth'});
+ $('publish').disabled=true;
+ const {error}=await sb.from('posts').insert({category:cat,body:((q&&!$('hatQ').classList.contains('hide'))?`🎩 ${q}\n\n`:'')+v});
+ if(error){msg(me.banned?'Tu cuenta está bloqueada y no puede publicar.':'No se pudo publicar. Intenta de nuevo.');$('publish').disabled=false;return}
+ $('qtext').value='';$('hatQ').classList.add('hide');delete $('hatQ').dataset.q;$('compose').classList.add('hide');filter='Todas';renderFilters();go('muro');scrollTo({top:0,behavior:'smooth'});
 };
 
 /* Navegación */
-function go(v){view=v;['muro','soltar','silencio','ayuda'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));$('fab').classList.toggle('hide',v!=='muro');if(v==='silencio')buildNight();scrollTo(0,0)}
+function go(v){view=v;['muro','soltar','silencio','ayuda','moderar'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));$('fab').classList.toggle('hide',v!=='muro');
+ if(v==='silencio')buildNight();if(v==='muro')loadFeed();if(v==='moderar')loadQueue();scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='muro')loadFeed()});
+
+/* Panel de moderación (solo administradores) */
+let banAsk=null;
+async function loadQueue(){
+ const {data,error}=await sb.from('report_queue').select('*').order('last_at',{ascending:false});
+ if(error){$('queue').innerHTML='<p class="empty">No se pudo cargar.</p>';return}
+ $('queue').innerHTML=data.length?data.map(r=>{const k=r.post_id?'post':'comment',id=r.post_id||r.comment_id;
+  return `<div class="qi" data-k="${k}" data-id="${id}" data-au="${esc(r.author)}"><div class="row" style="margin:0"><b>${k==='post'?'Publicación':'Comentario'}</b><span class="tag">${r.n} reporte${r.n>1?'s':''}</span><span class="tag">${r.hidden?'Oculta':'Visible'}</span></div>
+  <p class="txt">${esc(r.body||'(ya borrado)')}</p><div class="row"><button class="hat" data-m="restore">Restaurar</button><button class="danger" data-m="delete">Borrar</button><button class="danger" data-m="ban">${banAsk===r.author?'¿Seguro? Toca otra vez':'Bloquear autor'}</button></div></div>`}).join(''):'<p class="empty">No hay reportes pendientes. 🌿</p>';
+}
+$('queue').onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;const it=b.closest('.qi'),k=it.dataset.k,id=Number(it.dataset.id),col=k==='post'?'post_id':'comment_id',tb=k==='post'?'posts':'comments',m=b.dataset.m;let r;
+ if(m==='restore'){r=await sb.from(tb).update({hidden:false}).eq('id',id);if(!r.error)r=await sb.from('reports').delete().eq(col,id)}
+ if(m==='delete')r=await sb.from(tb).delete().eq('id',id);
+ if(m==='ban'){if(banAsk!==it.dataset.au){banAsk=it.dataset.au;loadQueue();return}banAsk=null;r=await sb.rpc('ban_user',{target:it.dataset.au})}
+ msg(r&&r.error?'No se pudo: '+r.error.message:'Hecho.');loadQueue()};
 
 /* Soltar: texto a polvo */
 $('vent').oninput=()=>$('letgo').disabled=!$('vent').value.trim();
@@ -286,7 +339,7 @@ function buildNight(){if(built)return;built=true;const n=$('night');let h='';
  names.forEach((nm,i)=>h+=`<button class="light" aria-label="Luz de ${nm}" data-n="${nm}" style="left:${8+Math.random()*84}%;top:${30+Math.random()*60}%;animation-delay:${i*.4}s"></button>`);
  h+=`<button class="light me" aria-label="Tu luz" data-n="me" style="left:50%;top:86%"></button>`;
  n.insertAdjacentHTML('beforeend',h);
- n.onclick=e=>{const l=e.target.closest('.light');if(!l)return;const t=$('toast');t.textContent=l.dataset.n==='me'?`Esta es tu luz, ${me.name}. Estás aquí. ✨`:`Le enviaste un abrazo silencioso a ${l.dataset.n} 🫂`;t.classList.remove('hide');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add('hide'),2500)};
+ n.onclick=e=>{const l=e.target.closest('.light');if(!l)return;const t=$('toast');t.textContent=l.dataset.n==='me'?`Esta es tu luz, ${me?me.name:''}. Estás aquí. ✨`:`Le enviaste un abrazo silencioso a ${l.dataset.n} 🫂`;t.classList.remove('hide');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add('hide'),2500)};
 }
 $('breath').onclick=()=>{const b=$('breath');if(bt){clearInterval(bt);bt=null;b.classList.remove('in');b.innerHTML='Toca para<br>respirar';return}
  const ph=[['Inhala',true],['Sostén',true],['Exhala',false],['Sostén',false]];let i=0;const tick=()=>{b.textContent=ph[i][0];b.classList.toggle('in',ph[i][1]);i=(i+1)%4};tick();bt=setInterval(tick,4000)};
@@ -310,7 +363,12 @@ function ob(step){const P=$('obPanel');$('onboard').classList.remove('hide');
  on('ob1',()=>ob(2));
  on('obDice',()=>{tmp={name:rnd(A1)+rnd(A2),av:rnd(AV)};$('obName').value=tmp.name;$('obAv').textContent=tmp.av});
  on('ob2',()=>{const v=$('obName').value.trim();if(v.length<2)return;tmp.name=v;ob(3)});
- on('ob3',()=>{me=tmp;S.set('me',me);$('onboard').classList.add('hide');start()});
+ on('ob3',async()=>{$('ob3').disabled=true;$('ob3').textContent='Entrando…';
+  let {data:{session}}=await sb.auth.getSession();
+  if(!session){const r=await sb.auth.signInAnonymously();if(r.error){msg('No se pudo entrar. Revisa tu conexión.');ob(3);return}session=r.data.session}
+  const {error}=await sb.from('profiles').insert({id:session.user.id,name:tmp.name,avatar:tmp.av});
+  if(error&&error.code!=='23505'){msg('No se pudo guardar tu seudónimo.');ob(3);return}
+  boot()});
 }
 /* Cita del día: una distinta cada día del año. Se agregan más al final de la lista. */
 const QUOTES=[
@@ -331,8 +389,18 @@ function dailyQuote(){const d=new Date(),doy=Math.floor((d-new Date(d.getFullYea
  $('qday').textContent='Cita del día · '+d.toLocaleDateString('es',{day:'numeric',month:'long'});$('qtxt').textContent='“'+q[0]+'”';$('qaut').textContent='— '+q[1]}
 $('hatCard').onclick=()=>{$('fab').click();$('hatBtn').click()};
 
-function start(){$('who').textContent=me.av+' '+me.name;dailyQuote();renderFilters();renderFeed()}
-if(me)start();else ob(1);
+async function boot(){
+ const {data:{session}}=await sb.auth.getSession();
+ if(!session){ob(1);return}
+ const {data:p}=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();
+ if(!p){ob(1);return}
+ me=p;$('onboard').classList.add('hide');
+ $('who').textContent=me.avatar+' '+me.name;
+ if(me.banned){$('fab').classList.add('hide');msg('Tu cuenta fue bloqueada por no respetar las reglas.')}
+ const {data:adm}=await sb.rpc('is_admin');isAdmin=!!adm;$('navMod').classList.toggle('hide',!isAdmin);
+ dailyQuote();renderFilters();loadFeed();
+}
+dailyQuote();boot();
 }
 </script>
 </div>
