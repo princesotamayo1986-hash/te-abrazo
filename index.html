@@ -28,9 +28,9 @@ button{cursor:pointer;border:0;background:none;min-height:44px}
 
 <style>
 .top{position:sticky;top:0;z-index:20;background:var(--blue);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px}
-.top h1{margin:0;font-size:22px;font-weight:900;flex:1}
-.top .who{font-size:13px;opacity:.85}
-.sos{background:#fff;color:var(--red);font-weight:800;font-size:14px;padding:0 14px;border-radius:22px}
+.top h1{margin:0;font-size:20px;font-weight:900;flex:1;white-space:nowrap}
+.top .who{font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
+.sos{background:#fff;color:var(--red);font-weight:800;font-size:14px;padding:0 12px;border-radius:22px;white-space:nowrap;flex:none}
 </style>
 <header class="top">
   <h1>🫂 Te Abrazo</h1>
@@ -52,7 +52,7 @@ main{flex:1;padding:12px 12px 150px}
 .txt{margin:10px 2px;white-space:pre-line;overflow-wrap:anywhere;font-size:16px}
 .more{color:var(--blue);font-weight:700;font-size:14px;min-height:32px;padding:0}
 .acts{display:grid;grid-template-columns:48px 48px 1fr 1fr;border-top:1px solid var(--line);margin-top:6px}
-.acts button{font-size:14px;font-weight:700;color:var(--mute)}
+.acts button{font-size:13px;font-weight:700;color:var(--mute);white-space:nowrap}
 .acts .hug{color:var(--coral);border-inline:1px solid var(--line)}
 .flag{font-size:13px;font-weight:800;color:var(--red);margin:8px 2px 0}
 .confirm{background:var(--bg);border-radius:14px;padding:10px 12px;margin:6px 0 10px;font-size:15px;font-weight:700}
@@ -67,7 +67,7 @@ main{flex:1;padding:12px 12px 150px}
 .reply input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;font-size:16px}
 .send{background:var(--blue);color:#fff;border-radius:14px;padding:0 16px;font-weight:800}
 .send:disabled{opacity:.4;cursor:default}
-.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:15;background:var(--coral);color:#fff;font-weight:900;font-size:16px;padding:0 26px;min-height:52px;border-radius:28px;box-shadow:0 8px 24px #ff7a5966;white-space:nowrap}
+.fab{position:fixed;right:max(14px,calc(50vw - 226px));bottom:80px;z-index:15;background:var(--coral);color:#fff;font-weight:900;font-size:16px;padding:0 20px;min-height:50px;border-radius:28px;font-size:15px;box-shadow:0 8px 24px #ff7a5966;white-space:nowrap}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 </style>
 <main>
@@ -158,7 +158,7 @@ h2{font-size:26px;line-height:1.1;margin:8px 4px 4px;text-wrap:balance}
 <section id="v-moderar" class="hide"><h2>Moderación</h2><p class="lead">Publicaciones y comentarios reportados. Con 3 reportes se ocultan solos hasta que decidas.</p><div id="queue"></div></section>
 </main>
 <div class="msg hide" id="msg" role="status"></div>
-<button class="fab" id="fab">✍️ Formular una pregunta</button>
+<button class="fab" id="fab">✍️ Escribir</button>
 
 <style>
 nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom)}
