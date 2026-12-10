@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Te Abrazo</title>
+<meta name="claude:search" content="Te Abrazo es un prototipo de app móvil de apoyo emocional anónimo, en español. Tiene un muro de publicaciones con categorías donde se dan abrazos y respuestas, un lienzo donde lo escrito se deshace en polvo, una sala nocturna de silencio con respiración guiada y una sección de líneas de ayuda con un cuestionario privado sobre el alcohol. Se parece a una red social de apoyo mutuo.">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE tierno, calmado, cercano. IDEA una carta que se dobla y se entrega; el muro como tablero de notas de apoyo.
+   PICTURE la app misma: tarjetas de publicaciones, lienzo de papel, cielo nocturno con un círculo que respira.
+   COLOUR azul profundo de abrazo dominante, blanco, coral cálido para el 🫂. TYPE Nunito redondeada. LAYOUT columna de teléfono, barra inferior. */
+:root{color-scheme:light dark;--bg:light-dark(#eef2f8,#0d1424);--card:light-dark(#fff,#16203a);--ink:light-dark(#14213d,#e8edf7);--mute:light-dark(#62708a,#9aa7c0);--line:light-dark(#dde3ee,#26324f);--blue:#2952a3;--blue2:light-dark(#e4ecfb,#1c2c55);--coral:#ff7a59;--coral2:light-dark(#fff0eb,#3a2018);--red:#d93a3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--blue);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.top h1{margin:0;font-size:22px;font-weight:900;flex:1}
+.top .who{font-size:13px;opacity:.85}
+.sos{background:#fff;color:var(--red);font-weight:800;font-size:14px;padding:0 14px;border-radius:22px}
+</style>
+<header class="top">
+  <h1>🫂 Te Abrazo</h1>
+  <span class="who" id="who"></span>
+  <button class="sos" data-go="ayuda">Ayuda ahora</button>
+</header>
+
+<style>
+main{flex:1;padding:12px 12px 150px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
+.chip{flex:none;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:0 14px;font-size:14px;font-weight:700;min-height:38px}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.note{font-size:13px;color:var(--mute);margin:2px 4px 10px}
+.post{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px 4px;margin-bottom:12px}
+.ph{display:flex;align-items:center;gap:10px}
+.av{width:42px;height:42px;border-radius:50%;background:var(--blue2);display:grid;place-items:center;font-size:22px;flex:none}
+.ph b{display:block;font-size:16px}.ph small{color:var(--mute);font-size:13px}
+.tag{margin-left:auto;font-size:13px;font-weight:700;color:var(--blue);background:var(--blue2);padding:3px 10px;border-radius:10px;white-space:nowrap}
+.txt{margin:10px 2px;white-space:pre-line;overflow-wrap:anywhere;font-size:16px}
+.more{color:var(--blue);font-weight:700;font-size:14px;min-height:32px;padding:0}
+.acts{display:grid;grid-template-columns:1fr 1.3fr 1.3fr;border-top:1px solid var(--line);margin-top:6px}
+.acts button{font-size:14px;font-weight:700;color:var(--mute)}
+.acts .hug{color:var(--coral);border-inline:1px solid var(--line)}
+.acts .hug.did{background:var(--coral2)}
+.acts .rep{color:var(--blue)}
+.coms{border-top:1px solid var(--line);padding:8px 0}
+.com{font-size:14px;background:var(--bg);border-radius:12px;padding:8px 10px;margin:6px 0;overflow-wrap:anywhere}
+.com b{margin-right:4px}
+.reply{display:flex;gap:8px;margin:6px 0 10px}
+.reply input{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 12px;font-size:16px}
+.send{background:var(--blue);color:#fff;border-radius:14px;padding:0 16px;font-weight:800}
+.send:disabled{opacity:.4;cursor:default}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:15;background:var(--coral);color:#fff;font-weight:900;font-size:16px;padding:0 26px;min-height:52px;border-radius:28px;box-shadow:0 8px 24px #ff7a5966;white-space:nowrap}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+</style>
+<main>
+<section id="v-muro">
+  <div class="chips" id="filters"></div>
+  <p class="note" id="sampleNote">Las primeras publicaciones son de ejemplo para ver cómo se ve el muro.</p>
+  <div id="feed"></div>
+</section>
+
+<style>
+.paper{background:light-dark(#fffdf8,#1c2440);border:1px solid var(--line);border-radius:18px;padding:18px;position:relative;min-height:360px;box-shadow:0 10px 30px #14213d14;background-image:repeating-linear-gradient(transparent 0 31px,light-dark(#e6e9f2,#26324f) 31px 32px)}
+.paper textarea{width:100%;min-height:320px;border:0;background:transparent;resize:none;outline:none;font:18px/32px Nunito,sans-serif;color:var(--ink)}
+.paper canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+h2{font-size:26px;line-height:1.1;margin:8px 4px 4px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 4px 14px;font-size:15px}
+.big{width:100%;margin-top:14px;background:var(--blue);color:#fff;font-weight:900;font-size:17px;min-height:52px;border-radius:16px}
+.big:disabled{opacity:.4}
+.after{text-align:center;padding:30px 10px}
+.after p{font-size:20px;font-weight:800;margin:0 0 6px}
+</style>
+<section id="v-soltar" class="hide">
+  <h2>Escribe y suéltalo</h2>
+  <p class="lead">Escribe lo que cargas, sin filtro. Al tocar “Soltar”, se deshace en polvo. No se guarda en ningún lado.</p>
+  <div class="paper" id="paper"><textarea id="vent" placeholder="Hoy siento que..."></textarea><canvas id="dust"></canvas></div>
+  <div class="after hide" id="after"><p>Ya lo soltaste.</p><span class="lead">Respira hondo una vez. Lo que sentiste era real, y no tienes que cargarlo solo.</span></div>
+  <button class="big" id="letgo" disabled>Soltar 🍃</button>
+</section>
+
+<style>
+.night{background:radial-gradient(circle at 50% 30%,#22336b,#070b18 70%);border-radius:24px;min-height:440px;position:relative;overflow:hidden;color:#e8edf7}
+.night h2{position:relative;z-index:2;padding:16px 16px 0;margin:0;color:#fff}
+.night .lead{position:relative;z-index:2;color:#aab6d6;padding:4px 16px 0;margin:0}
+.star{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;opacity:.5}
+.light{position:absolute;width:18px;height:18px;border-radius:50%;background:radial-gradient(#fff6d6,#ffc46b88 60%,transparent 70%);animation:tw 3s ease-in-out infinite;min-height:0;padding:0;z-index:2}
+.light.me{background:radial-gradient(#fff,#ff9b7a 55%,transparent 70%);width:24px;height:24px}
+@keyframes tw{50%{opacity:.45;transform:scale(.8)}}
+.breath{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);width:150px;height:150px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff55;display:grid;place-items:center;text-align:center;font-weight:800;transition:transform 4s ease-in-out;z-index:1}
+.breath.in{transform:translate(-50%,-50%) scale(1.45)}
+.toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#ffffffe6;color:#14213d;font-weight:800;font-size:14px;padding:8px 14px;border-radius:14px;z-index:3;white-space:nowrap}
+</style>
+<section id="v-silencio" class="hide">
+  <div class="night" id="night">
+    <h2>El Club del Silencio</h2>
+    <p class="lead">Acompáñame a estar solo. Aquí no se escribe: solo se está. Toca una luz para mandar un abrazo silencioso.</p>
+    <div class="breath" id="breath">Toca para<br>respirar</div>
+    <div class="toast hide" id="toast"></div>
+  </div>
+  <p class="note">Las luces ajenas son de demostración. En la versión con servidor serán personas conectadas de verdad.</p>
+</section>
+
+<style>
+.line{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.line div{flex:1}.line b{display:block}.line small{color:var(--mute);font-size:14px}
+.num{font-size:22px;font-weight:900;color:var(--red);white-space:nowrap}
+.warn{background:light-dark(#fdecec,#3a1717);border:1px solid light-dark(#f5c2c2,#6b2a2a);border-radius:18px;padding:14px;margin-bottom:14px}
+.warn b{color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:14px 0}
+.card a{color:var(--blue);font-weight:700}
+</style>
+<section id="v-ayuda" class="hide">
+  <h2>Ayuda ahora mismo</h2>
+  <div class="warn"><b>Si estás en peligro inmediato, llama al 911.</b> Te Abrazo es un espacio de escucha entre personas. No sustituye la terapia ni la atención de emergencia.</div>
+  <div class="line"><div><b>Línea 988 (Estados Unidos)</b><small>Llama al 988 y marca 2 para español, o envía AYUDA por texto al 988. Gratis, 24 horas.</small></div><span class="num">988</span></div>
+  <div class="line"><div><b>Emergencias (Estados Unidos)</b><small>Peligro de vida inmediato.</small></div><span class="num">911</span></div>
+  <div class="line"><div><b>CVV (Brasil)</b><small>Centro de Valorização da Vida. Gratis, 24 horas.</small></div><span class="num">188</span></div>
+  <div class="card"><b>¿Otro país?</b><br>Busca la línea de tu país en <a href="https://findahelpline.com/es-419" target="_blank" rel="noopener">findahelpline.com</a>.</div>
+  <details class="card" id="aa"><summary><b>🔗 Adicciones: 12 preguntas que solo tú puedes responder</b></summary>
+    <p class="lead" style="margin:8px 0">Cuestionario de Alcohólicos Anónimos. Es privado: tus respuestas no se guardan ni se publican.</p>
+    <div id="aaBox"></div>
+    <p class="note" style="margin:10px 0 0">Preguntas basadas en el folleto “¿Es A.A. para usted?” de Alcoholics Anonymous World Services. Versión oficial: <a href="https://www.aa.org/self-assessment" target="_blank" rel="noopener">aa.org</a></p>
+  </details>
+  <div class="card"><b>Nuestro compromiso</b><br>Aquí te escuchan personas, no profesionales de guardia. Si lo que sientes es muy fuerte, habla hoy con alguien de confianza o con una de estas líneas.</div>
+</section>
+</main>
+
+<button class="fab" id="fab">✍️ Formular una pregunta</button>
+
+<style>
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;z-index:20;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:800;color:var(--mute);padding:6px 0;min-height:60px}
+nav button span{font-size:22px;line-height:1.2}
+nav button.on{color:var(--blue)}
+</style>
+<nav>
+  <button data-go="muro" class="on"><span>🫂</span>Muro</button>
+  <button data-go="soltar"><span>🍃</span>Soltar</button>
+  <button data-go="silencio"><span>🌙</span>Silencio</button>
+  <button data-go="ayuda"><span>🆘</span>Ayuda</button>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:50;background:#0d142499;display:flex;align-items:flex-end;justify-content:center}
+.panel{background:var(--card);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:18px 16px 24px;max-height:94vh;overflow-y:auto}
+.panel h3{margin:0 0 10px;font-size:20px;display:flex;align-items:center}
+.panel h3 button{margin-left:auto;font-size:22px;width:44px}
+.panel textarea{width:100%;min-height:170px;border:1px solid var(--line);background:var(--bg);border-radius:16px;padding:12px;font-size:16px;resize:vertical}
+.row{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.count{margin-left:auto;font-size:13px;color:var(--mute)}
+.hat{background:var(--blue2);color:var(--blue);font-weight:800;border-radius:14px;padding:0 14px;font-size:14px}
+.hatq{background:var(--coral2);border-radius:14px;padding:10px 12px;margin:8px 0;font-weight:700;font-size:15px}
+.risk{background:light-dark(#fdecec,#3a1717);border-radius:14px;padding:12px;margin-top:10px;font-size:15px}
+.ob{text-align:center}
+.ob .hero{font-size:72px;margin:10px 0 0}
+.ob h3{justify-content:center;font-size:26px}
+.ob p{color:var(--mute)}
+.ob input{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:12px;font-size:18px;text-align:center;font-weight:800}
+.ob ol{text-align:left;padding-left:20px}.ob li{margin:8px 0}
+</style>
+<div class="sheet hide" id="compose"><div class="panel">
+  <h3>Formular una pregunta<button id="closeC" aria-label="Cerrar">✕</button></h3>
+  <div class="chips" id="catPick"></div>
+  <div id="hatQ" class="hatq hide"></div>
+  <textarea id="qtext" maxlength="3000" placeholder="¿Qué pasa por tu mente? (mínimo 10 caracteres)"></textarea>
+  <div class="row"><button class="hat" id="hatBtn">🎩 Sacar pregunta del sombrero</button><span class="count" id="count">0/3000</span></div>
+  <div class="risk hide" id="risk">💙 Lo que escribiste suena muy duro. Puedes publicarlo, y también puedes hablar <b>ahora</b> con alguien: llama o escribe al <b>988</b> (marca 2 para español). Si estás en peligro, llama al <b>911</b>.</div>
+  <button class="big" id="publish" disabled>Publicar en el muro</button>
+</div></div>
+
+<div class="sheet hide" id="onboard"><div class="panel ob" id="obPanel"></div></div>
+
+<script>
+{
+const S={get(k,d){try{const v=localStorage.getItem('teabrazo_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('teabrazo_'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const CATS=[['General','💬'],['Ansiedad','🌪️'],['Depresión y apatía','🌧️'],['Amor y relaciones','❤️'],['Familia y niños','👨‍👩‍👧'],['Dinero y trabajo','💼'],['Salud','🍏'],['Adicción','🔗']];
+const ICON=Object.fromEntries(CATS);
+const A1=['Mar','Luz','Bosque','Roble','Nube','Río','Faro','Brisa','Caminante','Luna'];
+const A2=['Calmo','DeEnero','Silencioso','Azul','Sereno','Claro','Tibio','Valiente','Paciente','DelAlba'];
+const AV=['🌊','🌿','🌙','🕊️','🌻','🍃','⭐','🌸','🦋','🌾'];
+const HAT=['¿Qué pequeña cosa te hizo sonreír en las últimas 24 horas?','Si hoy fuera un color, ¿cuál representaría tu energía?','¿Cuál es el rincón de tu casa donde sientes más paz?','Si pudieras detener el tiempo una hora hoy, ¿qué harías?','¿Qué palabra amable le dirías hoy a la persona del espejo?','¿Qué sonido de la naturaleza calma tu mente?','Si pudieras escribirle una carta de gracias a alguien de tu pasado, ¿a quién?','¿Qué canción te lleva a un momento feliz?','¿Qué preocupación meterías hoy en un baúl para no cargarla?','¿A quién te gustaría darle un abrazo ahora mismo?'];
+const RISK=/suicid|matarme|quitarme la vida|no quiero vivir|no quiero seguir|hacerme da[ñn]o|acabar con todo|morir(me)?\b|desaparecer para siempre/i;
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const SAMPLE=[
+ {id:'s1',av:'🌧️',au:'NubeTibia',t:Date.now()-36e5*2,cat:'Ansiedad',txt:'Llevo tres noches sin dormir bien. Me acuesto y la cabeza no para de dar vueltas con cosas del trabajo. ¿A alguien le ha funcionado algo para apagar la mente de noche?',hugs:14,coms:[{au:'FaroSereno',av:'🌊',txt:'A mí me ayuda escribir todo en un papel antes de acostarme. Como sacarlo de la cabeza. Un abrazo.'}]},
+ {id:'s2',av:'🌻',au:'RíoValiente',t:Date.now()-36e5*5,cat:'Familia y niños',txt:'Hoy mi hija me dijo que estaba orgullosa de mí. Llevaba semanas sintiéndome un mal padre. Solo quería contarlo en algún lado.',hugs:41,coms:[]},
+ {id:'s3',av:'🍃',au:'CaminanteAzul',t:Date.now()-36e5*9,cat:'Depresión y apatía',txt:'Hay días en que levantarme de la cama ya es una victoria. Hoy lo logré y me bañé. Parece poco pero para mí no lo es.',hugs:63,coms:[{au:'LunaClara',av:'🌙',txt:'No es poco. Es muchísimo. Orgullosa de ti.'},{au:'BrisaPaciente',av:'🕊️',txt:'Te entiendo perfecto. Un paso a la vez.'}]}
+];
+let me=S.get('me',null), posts=S.get('posts',null)||SAMPLE, hidden=S.get('hidden',[]), hugged=S.get('hugged',[]);
+let filter='Todas', openC=null, expanded={}, cat='General', view='muro';
+const save=()=>{S.set('posts',posts);S.set('hidden',hidden);S.set('hugged',hugged)};
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
+
+function renderFilters(){$('filters').innerHTML=['Todas',...CATS.map(c=>c[0])].map(c=>`<button class="chip ${c===filter?'on':''}" data-f="${esc(c)}">${c==='Todas'?'✨':ICON[c]} ${esc(c)}</button>`).join('')}
+function renderFeed(){
+ const list=posts.filter(p=>!hidden.includes(p.id)&&(filter==='Todas'||p.cat===filter));
+ $('sampleNote').classList.toggle('hide',!posts.some(p=>p.id.startsWith('s')));
+ $('feed').innerHTML=list.length?list.map(p=>{
+  const long=p.txt.length>260&&!expanded[p.id], did=hugged.includes(p.id);
+  return `<article class="post" data-id="${esc(p.id)}">
+   <div class="ph"><div class="av">${esc(p.av)}</div><div><b>${esc(p.au)}</b><small>${ago(p.t)}</small></div><span class="tag">${ICON[p.cat]||''} ${esc(p.cat)}</span></div>
+   <div class="txt">${esc(long?p.txt.slice(0,260)+'…':p.txt)}</div>${long?'<button class="more" data-a="more">Mostrar el texto completo</button>':''}
+   <div class="acts"><button data-a="hide">✕ Ocultar</button><button class="hug ${did?'did':''}" data-a="hug">🫂 Abrazar (${p.hugs})</button><button class="rep" data-a="rep">💬 Responder (${p.coms.length})</button></div>
+   ${openC===p.id?`<div class="coms">${p.coms.map(c=>`<div class="com"><b>${esc(c.av)} ${esc(c.au)}:</b>${esc(c.txt)}</div>`).join('')}
+    <div class="reply"><input maxlength="500" placeholder="Escribe una palabra de apoyo..." data-in="${esc(p.id)}"><button class="send" data-a="send">Enviar</button></div></div>`:''}
+  </article>`}).join(''):'<p class="empty">Todavía no hay publicaciones aquí. Sé la primera persona en escribir. 🫂</p>';
+}
+$('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;renderFilters();renderFeed()}};
+$('feed').onclick=e=>{
+ const b=e.target.closest('[data-a]');if(!b)return;const id=b.closest('.post').dataset.id;const p=posts.find(x=>x.id===id);
+ const a=b.dataset.a;
+ if(a==='more')expanded[id]=true;
+ if(a==='hide')hidden.push(id);
+ if(a==='hug'){if(hugged.includes(id)){hugged=hugged.filter(x=>x!==id);p.hugs--}else{hugged.push(id);p.hugs++}}
+ if(a==='rep')openC=openC===id?null:id;
+ if(a==='send'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;p.coms.push({au:me.name,av:me.av,txt:v})}
+ save();renderFeed();
+ if(a==='rep'&&openC)document.querySelector(`[data-in="${CSS.escape(id)}"]`)?.focus();
+};
+$('feed').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.in)e.target.nextElementSibling.click()});
+
+/* Compose */
+function renderCats(){$('catPick').innerHTML=CATS.map(([c,i])=>`<button class="chip ${c===cat?'on':''}" data-c="${esc(c)}">${i} ${esc(c)}</button>`).join('')}
+$('catPick').onclick=e=>{const b=e.target.closest('[data-c]');if(b){cat=b.dataset.c;renderCats()}};
+const upd=()=>{const v=$('qtext').value;$('count').textContent=v.length+'/3000';$('publish').disabled=v.trim().length<10;$('risk').classList.toggle('hide',!RISK.test(v))};
+$('qtext').oninput=upd;
+$('fab').onclick=()=>{$('compose').classList.remove('hide');renderCats();upd();$('qtext').focus()};
+$('closeC').onclick=()=>$('compose').classList.add('hide');
+$('hatBtn').onclick=()=>{const q=rnd(HAT);$('hatQ').textContent='🎩 '+q;$('hatQ').classList.remove('hide');$('hatQ').dataset.q=q};
+$('publish').onclick=()=>{
+ const v=$('qtext').value.trim();if(v.length<10)return;const q=$('hatQ').dataset.q;
+ posts.unshift({id:'p'+Date.now(),av:me.av,au:me.name,t:Date.now(),cat,txt:(q&&!$('hatQ').classList.contains('hide')?`🎩 ${q}\n\n`:'')+v,hugs:0,coms:[]});
+ $('qtext').value='';$('hatQ').classList.add('hide');delete $('hatQ').dataset.q;$('compose').classList.add('hide');filter='Todas';save();renderFilters();renderFeed();go('muro');scrollTo({top:0,behavior:'smooth'});
+};
+
+/* Navegación */
+function go(v){view=v;['muro','soltar','silencio','ayuda'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));$('fab').classList.toggle('hide',v!=='muro');if(v==='silencio')buildNight();scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+
+/* Soltar: texto a polvo */
+$('vent').oninput=()=>$('letgo').disabled=!$('vent').value.trim();
+$('letgo').onclick=()=>{
+ const ta=$('vent'),cv=$('dust'),box=$('paper'),W=box.clientWidth,H=box.clientHeight,ctx=cv.getContext('2d'),dpr=1;
+ cv.width=W;cv.height=H;ctx.font='18px Nunito, sans-serif';ctx.fillStyle=getComputedStyle(ta).color;
+ let y=18+22,lines=[];ta.value.split('\n').forEach(par=>{let ln='';par.split(' ').forEach(w=>{if(ctx.measureText(ln+w).width>W-40){lines.push(ln);ln=''}ln+=w+' '});lines.push(ln)});
+ lines.slice(0,Math.floor((H-20)/32)).forEach(l=>{ctx.fillText(l,18,y);y+=32});
+ const img=ctx.getImageData(0,0,W,H).data,parts=[];
+ for(let py=0;py<H;py+=3)for(let px=0;px<W;px+=3){const i=(py*W+px)*4;if(img[i+3]>120)parts.push({x:px,y:py,vx:Math.random()*1.6+.3,vy:-Math.random()*1.4-.2,d:Math.random()*40,c:`rgb(${img[i]},${img[i+1]},${img[i+2]})`})}
+ ta.style.visibility='hidden';$('letgo').disabled=true;let f=0;
+ const step=()=>{ctx.clearRect(0,0,W,H);f++;let alive=0;for(const p of parts){if(f<p.d){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,2,2);alive++;continue}p.x+=p.vx;p.y+=p.vy;p.vy-=.01;const a=1-(f-p.d)/90;if(a>0){ctx.globalAlpha=a;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,2,2);alive++}}ctx.globalAlpha=1;
+  if(alive&&f<220)requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);ta.value='';ta.style.visibility='';box.classList.add('hide');$('after').classList.remove('hide');setTimeout(()=>{box.classList.remove('hide');$('after').classList.add('hide')},6000)}};
+ requestAnimationFrame(step);
+};
+
+/* Club del Silencio */
+let built=false,bt=null;
+function buildNight(){if(built)return;built=true;const n=$('night');let h='';
+ for(let i=0;i<50;i++)h+=`<i class="star" style="left:${Math.random()*100}%;top:${Math.random()*100}%"></i>`;
+ const names=['LuzDeEnero','MarCalmo','RobleSilencioso','NubeTibia','FaroSereno','BrisaPaciente','RíoClaro'];
+ names.forEach((nm,i)=>h+=`<button class="light" aria-label="Luz de ${nm}" data-n="${nm}" style="left:${8+Math.random()*84}%;top:${30+Math.random()*60}%;animation-delay:${i*.4}s"></button>`);
+ h+=`<button class="light me" aria-label="Tu luz" data-n="me" style="left:50%;top:86%"></button>`;
+ n.insertAdjacentHTML('beforeend',h);
+ n.onclick=e=>{const l=e.target.closest('.light');if(!l)return;const t=$('toast');t.textContent=l.dataset.n==='me'?`Esta es tu luz, ${me.name}. Estás aquí. ✨`:`Le enviaste un abrazo silencioso a ${l.dataset.n} 🫂`;t.classList.remove('hide');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add('hide'),2500)};
+}
+$('breath').onclick=()=>{const b=$('breath');if(bt){clearInterval(bt);bt=null;b.classList.remove('in');b.innerHTML='Toca para<br>respirar';return}
+ const ph=[['Inhala',true],['Sostén',true],['Exhala',false],['Sostén',false]];let i=0;const tick=()=>{b.textContent=ph[i][0];b.classList.toggle('in',ph[i][1]);i=(i+1)%4};tick();bt=setInterval(tick,4000)};
+
+/* Cuestionario AA */
+const AAQ=['¿Ha tratado alguna vez de no beber por una semana o más, sin poder lograrlo?','¿Le molesta que la gente le diga lo que debe hacer con respecto a su manera de beber?','¿Ha cambiado de tipo de bebida en un esfuerzo por evitar emborracharse?','¿Ha tenido que tomar un trago al despertarse por la mañana durante el último año?','¿Siente envidia de las personas que pueden beber sin meterse en dificultades?','¿Ha tenido problemas relacionados con la bebida durante el último año?','¿Ha causado su manera de beber dificultades en el hogar?','¿Trata de obtener tragos “extras” en las fiestas por temor a no conseguir suficiente?','¿Se dice a sí mismo que puede dejar de beber cuando quiera, aunque sigue emborrachándose sin querer?','¿Ha faltado a su trabajo o escuela a causa de la bebida?','¿Ha tenido lagunas mentales (olvidar lo que hizo mientras bebía)?','¿Ha pensado alguna vez que su vida sería mejor si no bebiera?'];
+let aaI=0,aaYes=0;
+function aaRender(){const B=$('aaBox');
+ if(aaI<AAQ.length){B.innerHTML=`<p class="note" style="margin:0">Pregunta ${aaI+1} de 12</p><p class="hatq">${esc(AAQ[aaI])}</p><div class="row"><button class="send" style="flex:1" data-aa="1">Sí</button><button class="hat" style="flex:1" data-aa="0">No</button></div>`;return}
+ B.innerHTML=`<p class="hatq">Respondiste “Sí” ${aaYes} de 12 veces.</p><p>${aaYes>=4?'Según Alcohólicos Anónimos, responder “Sí” cuatro o más veces indica que probablemente tienes problemas con el alcohol. No es ninguna vergüenza reconocerlo. Busca una reunión de A.A. cerca de ti en <a href="https://www.aa.org/find-aa" target="_blank" rel="noopener">aa.org/find-aa</a> o llama al 988.':'Tus respuestas “Sí” no llegan a cuatro. Si aun así el alcohol te preocupa, habla con alguien de confianza o visita aa.org. Puedes volver a hacerlo cuando quieras.'}</p><button class="hat" data-aa="r">Volver a empezar</button>`}
+$('aaBox').onclick=e=>{const b=e.target.closest('[data-aa]');if(!b)return;if(b.dataset.aa==='r'){aaI=0;aaYes=0}else{aaYes+=+b.dataset.aa;aaI++}aaRender()};
+aaRender();
+
+/* Bienvenida */
+let tmp={name:rnd(A1)+rnd(A2),av:rnd(AV)};
+function ob(step){const P=$('obPanel');$('onboard').classList.remove('hide');
+ if(step===1)P.innerHTML=`<div class="hero">🫂</div><h3>Bienvenido a Te Abrazo</h3><p>Este es tu espacio seguro, anónimo y libre de juicios. Aquí no estás solo.</p><button class="big" id="ob1">Entrar al espacio</button>`;
+ if(step===2)P.innerHTML=`<div class="hero" id="obAv">${tmp.av}</div><h3>Tu nombre aquí dentro</h3><p>No usamos tu nombre real. Elige un seudónimo o deja que te sugiramos uno.</p><input id="obName" maxlength="24" value="${esc(tmp.name)}"><div class="row" style="justify-content:center"><button class="hat" id="obDice">🎲 Sugerirme otro</button></div><button class="big" id="ob2">Confirmar mi seudónimo</button>`;
+ if(step===3)P.innerHTML=`<div class="hero">🤝</div><h3>Nuestro compromiso</h3><ol><li>Esto es un espacio de escucha y desahogo. <b>No reemplaza la terapia ni la atención de emergencia.</b></li><li>Detrás de cada publicación hay una persona. Nos tratamos con respeto.</li><li>Solo se ve tu seudónimo, nunca tu nombre real.</li><li>Si estás en peligro, el botón <b>Ayuda ahora</b> siempre está arriba.</li></ol><button class="big" id="ob3">Acepto y entiendo</button>`;
+ const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
+ on('ob1',()=>ob(2));
+ on('obDice',()=>{tmp={name:rnd(A1)+rnd(A2),av:rnd(AV)};$('obName').value=tmp.name;$('obAv').textContent=tmp.av});
+ on('ob2',()=>{const v=$('obName').value.trim();if(v.length<2)return;tmp.name=v;ob(3)});
+ on('ob3',()=>{me=tmp;S.set('me',me);$('onboard').classList.add('hide');start()});
+}
+function start(){$('who').textContent=me.av+' '+me.name;renderFilters();renderFeed()}
+if(me)start();else ob(1);
+}
+</script>
+</div>
+</body>
+</html>
