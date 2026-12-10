@@ -135,6 +135,9 @@ h2{font-size:26px;line-height:1.1;margin:8px 4px 4px;text-wrap:balance}
 .warn b{color:var(--red)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin:14px 0}
 .card a{color:var(--blue);font-weight:700}
+.rules{padding-left:20px;margin:8px 0}.rules li{margin:6px 0}
+.guide{font-size:13px;font-weight:700;color:var(--coral);margin:4px 2px 0}
+.linkish{color:var(--blue);font-weight:800;min-height:32px;padding:0;font-size:14px}
 </style>
 <section id="v-ayuda" class="hide">
   <h2>Ayuda ahora mismo</h2>
@@ -148,6 +151,9 @@ h2{font-size:26px;line-height:1.1;margin:8px 4px 4px;text-wrap:balance}
     <div id="aaBox"></div>
     <p class="note" style="margin:10px 0 0">Preguntas basadas en el folleto “¿Es A.A. para usted?” de Alcoholics Anonymous World Services. Versión oficial: <a href="https://www.aa.org/self-assessment" target="_blank" rel="noopener">aa.org</a></p>
   </details>
+  <div class="card" id="reglas"><b>📜 Reglas del muro</b>
+    <ol class="rules"><li>Aquí se escucha, no se juzga.</li><li>Nada de insultos, burlas, acoso ni discriminación.</li><li>No des consejos médicos ni sobre medicamentos. Comparte tu experiencia, no diagnósticos.</li><li>No publiques datos personales tuyos ni de otros: teléfonos, direcciones, nombres completos.</li><li>Nada de ventas, publicidad ni enlaces sospechosos.</li><li>Nada que anime a alguien a hacerse daño. Si alguien está en peligro, muéstrale el botón <b>Ayuda ahora</b>.</li></ol>
+    <span class="note">Quien rompa estas reglas puede ser bloqueado.</span></div>
   <div class="card"><b>Nuestro compromiso</b><br>Aquí te escuchan personas, no profesionales de guardia. Si lo que sientes es muy fuerte, habla hoy con alguien de confianza o con una de estas líneas.</div>
 </section>
 
@@ -199,6 +205,7 @@ nav button.on{color:var(--blue)}
   <textarea id="qtext" maxlength="3000" placeholder="¿Qué pasa por tu mente? (mínimo 10 caracteres)"></textarea>
   <div class="row"><button class="hat" id="hatBtn">🎩 Sacar pregunta del sombrero</button><span class="count" id="count">0/3000</span></div>
   <div class="risk hide" id="risk">💙 Lo que escribiste suena muy duro. Puedes publicarlo, y también puedes hablar <b>ahora</b> con alguien: llama o escribe al <b>988</b> (marca 2 para español). Si estás en peligro, llama al <b>911</b>.</div>
+  <p class="note" style="margin:10px 2px 0">Al publicar aceptas las <button class="linkish" data-go="ayuda" id="rulesLink">reglas del muro</button>.</p>
   <button class="big" id="publish" disabled>Publicar en el muro</button>
 </div></div>
 
@@ -222,6 +229,7 @@ const sb=window.supabase.createClient('https://vfjpqiwswqeymtwqpflf.supabase.co'
 let me=null, posts=[], myHugs=new Set(), hidden=S.get('hidden',[]), coms={}, isAdmin=false, busy=false;
 let filter='Todas', openC=null, expanded={}, cat='General', view='muro', ask=null;
 const ago=t=>{const m=Math.round((Date.now()-new Date(t).getTime())/6e4);return m<1?'ahora':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} d`};
+const lim=e=>/LIMITE/.test(e&&e.message||'');
 function msg(t){const m=$('msg');m.textContent=t;m.classList.remove('hide');clearTimeout(m._t);m._t=setTimeout(()=>m.classList.add('hide'),3500)}
 
 async function loadFeed(){
@@ -250,7 +258,7 @@ function renderFeed(){
    ${ask===p.id+':rep'?'<div class="confirm">¿Reportar esta publicación por ser dañina o irrespetuosa?<div class="row"><button class="danger" data-a="report">Sí, reportar</button><button class="hat" data-a="cancel">Cancelar</button></div></div>':''}
    ${ask===p.id+':del'?'<div class="confirm">¿Borrar tu publicación? No se puede deshacer.<div class="row"><button class="danger" data-a="del">Sí, borrar</button><button class="hat" data-a="cancel">Cancelar</button></div></div>':''}
    ${openC===p.id?`<div class="coms">${cs?cs.map(c=>`<div class="com"><span><b>${esc(c.avatar)} ${esc(c.name)}:</b> ${esc(c.body)}</span>${c.author===me.id?`<button data-a="cdel" data-c="${c.id}" aria-label="Borrar comentario">🗑️</button>`:`<button data-a="crep" data-c="${c.id}" aria-label="Reportar comentario">⚠️</button>`}</div>`).join(''):'<p class="note">Cargando…</p>'}
-    <div class="reply"><input maxlength="500" placeholder="Escribe una palabra de apoyo..." data-in="${p.id}"><button class="send" data-a="send">Enviar</button></div></div>`:''}
+    <p class="guide">🫂 Escucha · No juzgues · No des consejos médicos</p><div class="reply"><input maxlength="500" placeholder="Escribe una palabra de apoyo..." data-in="${p.id}"><button class="send" data-a="send">Enviar</button></div></div>`:''}
   </article>`}).join(''):'<p class="empty">Todavía no hay publicaciones aquí. Sé la primera persona en escribir. 🫂</p>';
 }
 $('filters').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filter=b.dataset.f;renderFilters();loadFeed()}};
@@ -270,7 +278,7 @@ $('feed').onclick=async e=>{
   msg(error&&error.code!=='23505'?'No se pudo enviar el reporte.':'Gracias. Con 3 reportes la publicación se oculta sola.');if(!error||error.code==='23505'){hidden.push(id);S.set('hidden',hidden)}}
  if(a==='del'){ask=null;const {error}=await sb.from('posts').delete().eq('id',id);if(error)msg('No se pudo borrar.');else posts=posts.filter(x=>x.id!==id)}
  if(a==='rep'){openC=openC===id?null:id;if(openC){renderFeed();await loadComs(id);document.querySelector(`[data-in="${id}"]`)?.focus();return}}
- if(a==='send'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;const {error}=await sb.from('comments').insert({post_id:id,body:v});if(error){msg('No se pudo enviar tu comentario.');return}p.ncom++;await loadComs(id);return}
+ if(a==='send'){const inp=b.previousElementSibling,v=inp.value.trim();if(!v)return;const {error}=await sb.from('comments').insert({post_id:id,body:v});if(error){msg(lim(error)?'Llegaste al límite de comentarios por hora. Descansa un ratito. 🫂':'No se pudo enviar tu comentario.');return}p.ncom++;await loadComs(id);return}
  if(a==='crep'){const {error}=await sb.from('reports').insert({comment_id:Number(b.dataset.c)});msg(error&&error.code!=='23505'?'No se pudo enviar el reporte.':'Gracias. Lo revisaremos.');return}
  if(a==='cdel'){const {error}=await sb.from('comments').delete().eq('id',Number(b.dataset.c));if(!error){p.ncom--;await loadComs(id)}return}
  renderFeed();
@@ -290,15 +298,15 @@ $('publish').onclick=async()=>{
  const v=$('qtext').value.trim();if(v.length<10)return;const q=$('hatQ').dataset.q;
  $('publish').disabled=true;
  const {error}=await sb.from('posts').insert({category:cat,body:((q&&!$('hatQ').classList.contains('hide'))?`🎩 ${q}\n\n`:'')+v});
- if(error){msg(me.banned?'Tu cuenta está bloqueada y no puede publicar.':'No se pudo publicar. Intenta de nuevo.');$('publish').disabled=false;return}
+ if(error){msg(me.banned?'Tu cuenta está bloqueada y no puede publicar.':lim(error)?'Vas muy rápido. Espera un rato antes de publicar de nuevo.':'No se pudo publicar. Intenta de nuevo.');$('publish').disabled=false;return}
  $('qtext').value='';$('hatQ').classList.add('hide');delete $('hatQ').dataset.q;$('compose').classList.add('hide');filter='Todas';renderFilters();go('muro');scrollTo({top:0,behavior:'smooth'});
 };
 
 /* Navegación */
-function go(v){view=v;['muro','soltar','silencio','ayuda','moderar'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
+function go(v){view=v;$('compose').classList.add('hide');['muro','soltar','silencio','ayuda','moderar'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));$('fab').classList.toggle('hide',v!=='muro');
  if(v==='silencio')buildNight();if(v==='muro')loadFeed();if(v==='moderar')loadQueue();scrollTo(0,0)}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go);if(b.id==='rulesLink')$('reglas').scrollIntoView()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='muro')loadFeed()});
 
 /* Panel de moderación (solo administradores) */
