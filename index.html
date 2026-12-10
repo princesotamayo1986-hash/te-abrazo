@@ -66,7 +66,17 @@ main{flex:1;padding:12px 12px 150px}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 </style>
 <main>
+<style>
+.quote{background:var(--blue);color:#fff;border-radius:22px;padding:18px 18px 14px;margin-bottom:12px}
+.quote small{opacity:.75;font-weight:800;font-size:13px}
+.quote p{font-size:19px;line-height:1.4;font-weight:700;margin:6px 0 8px;text-wrap:pretty}
+.quote cite{font-style:normal;opacity:.85;font-size:14px}
+.hatcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--coral2);border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin-bottom:12px}
+.hatcard span{font-size:36px}.hatcard b{display:block}.hatcard small{color:var(--mute);font-size:14px}
+</style>
 <section id="v-muro">
+  <div class="quote"><small id="qday"></small><p id="qtxt"></p><cite id="qaut"></cite></div>
+  <button class="hatcard" id="hatCard"><span>🎩</span><div><b>Saca una pregunta del sombrero</b><small>¿No sabes qué escribir? Mete la mano y responde lo que salga.</small></div></button>
   <div class="chips" id="filters"></div>
   <p class="note" id="sampleNote">Las primeras publicaciones son de ejemplo para ver cómo se ve el muro.</p>
   <div id="feed"></div>
@@ -302,7 +312,26 @@ function ob(step){const P=$('obPanel');$('onboard').classList.remove('hide');
  on('ob2',()=>{const v=$('obName').value.trim();if(v.length<2)return;tmp.name=v;ob(3)});
  on('ob3',()=>{me=tmp;S.set('me',me);$('onboard').classList.add('hide');start()});
 }
-function start(){$('who').textContent=me.av+' '+me.name;renderFilters();renderFeed()}
+/* Cita del día: una distinta cada día del año. Se agregan más al final de la lista. */
+const QUOTES=[
+ ['Caminante, no hay camino, se hace camino al andar.','Antonio Machado'],
+ ['Nada te turbe, nada te espante, todo se pasa.','Santa Teresa de Jesús'],
+ ['La mejor manera de decir es hacer.','José Martí'],
+ ['Un viaje de mil millas comienza con un solo paso.','Lao Tse'],
+ ['La felicidad de tu vida depende de la calidad de tus pensamientos.','Marco Aurelio'],
+ ['No es que tengamos poco tiempo, es que perdemos mucho.','Séneca'],
+ ['El corazón tiene razones que la razón no conoce.','Blaise Pascal'],
+ ['Si lloras por haber perdido el sol, las lágrimas no te dejarán ver las estrellas.','Rabindranath Tagore'],
+ ['La herida es el lugar por donde entra la luz.','Rumi'],
+ ['El que lee mucho y anda mucho, ve mucho y sabe mucho.','Miguel de Cervantes'],
+ ['Aunque el mundo está lleno de sufrimiento, también está lleno de su superación.','Helen Keller'],
+ ['Hoy no tienes que poder con todo. Solo con el día de hoy.','Te Abrazo']
+];
+function dailyQuote(){const d=new Date(),doy=Math.floor((d-new Date(d.getFullYear(),0,0))/864e5),q=QUOTES[doy%QUOTES.length];
+ $('qday').textContent='Cita del día · '+d.toLocaleDateString('es',{day:'numeric',month:'long'});$('qtxt').textContent='“'+q[0]+'”';$('qaut').textContent='— '+q[1]}
+$('hatCard').onclick=()=>{$('fab').click();$('hatBtn').click()};
+
+function start(){$('who').textContent=me.av+' '+me.name;dailyQuote();renderFilters();renderFeed()}
 if(me)start();else ob(1);
 }
 </script>
