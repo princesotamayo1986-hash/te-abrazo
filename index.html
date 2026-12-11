@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Te Abrazo</title>
-<meta name="claude:search" content="Te Abrazo es un prototipo de app móvil de apoyo emocional anónimo, en español. Tiene un muro de publicaciones con categorías donde se dan abrazos y respuestas, un lienzo donde lo escrito se deshace en polvo, una sala nocturna de silencio con respiración guiada y una sección de líneas de ayuda con un cuestionario privado sobre el alcohol. Es una red social de apoyo mutuo con reportes y panel de moderación.">
+<meta name="claude:search" content="Te Abrazo es un prototipo de app móvil de apoyo emocional anónimo, en español. Tiene un muro de publicaciones con categorías donde se dan abrazos y respuestas, un lienzo donde lo escrito se deshace en polvo, un registro privado de ánimo diario, avisos de abrazos y respuestas, una sala nocturna de silencio con respiración guiada y una sección de líneas de ayuda con un cuestionario privado sobre el alcohol. Es una red social de apoyo mutuo con reportes y panel de moderación.">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -30,16 +30,19 @@ button{cursor:pointer;border:0;background:none;min-height:44px}
 .top{position:sticky;top:0;z-index:20;background:var(--blue);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px}
 .top h1{margin:0;font-size:20px;font-weight:900;flex:1;white-space:nowrap}
 .top .who{font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
+.bell{position:relative;font-size:22px;width:44px;flex:none}
+.badge{position:absolute;top:4px;right:0;background:var(--coral);color:#fff;font-size:11px;font-weight:900;min-width:18px;height:18px;border-radius:9px;padding:0 4px;line-height:18px}
 .sos{background:#fff;color:var(--red);font-weight:800;font-size:14px;padding:0 12px;border-radius:22px;white-space:nowrap;flex:none}
 </style>
 <header class="top">
   <h1>🫂 Te Abrazo</h1>
-  <span class="who" id="who"></span>
+  <button class="bell" id="bell" aria-label="Avisos">🔔<span class="badge hide" id="badge"></span></button>
   <button class="sos" data-go="ayuda">Ayuda ahora</button>
 </header>
 
 <style>
-main{flex:1;padding:12px 12px 150px}
+main{flex:1;padding:12px 12px 150px;zoom:var(--z,1)}
+.sheet .panel{zoom:var(--z,1)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x mandatory}
 .chip{flex:none;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:0 14px;font-size:14px;font-weight:700;min-height:38px}
 .chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
@@ -79,7 +82,24 @@ main{flex:1;padding:12px 12px 150px}
 .hatcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--coral2);border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin-bottom:12px}
 .hatcard span{font-size:36px}.hatcard b{display:block}.hatcard small{color:var(--mute);font-size:14px}
 </style>
+<style>
+.mood{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px}
+.mood b{font-size:17px}
+.faces{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.faces button{display:flex;flex-direction:column;align-items:center;font-size:12px;font-weight:700;color:var(--mute);border-radius:14px;padding:6px 0;min-height:64px}
+.faces button span{font-size:30px;line-height:1.1}
+.faces button:hover{background:var(--blue2)}
+.week{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.week i{font-style:normal;font-size:22px;text-align:center;width:34px}
+.week i small{display:block;font-size:11px;color:var(--mute);font-weight:700}
+.moodmsg{margin:8px 0 0;font-size:15px}
+.alertcard{background:var(--coral2);border-radius:14px;padding:12px;margin-top:10px;font-size:15px}
+.ni{display:flex;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.ni.new{background:var(--blue2);border-radius:12px}
+.ni span{font-size:22px}.ni div{flex:1}.ni small{color:var(--mute);display:block;font-size:13px}
+</style>
 <section id="v-muro">
+  <div class="mood" id="moodBox"></div>
   <div class="quote"><small id="qday"></small><p id="qtxt"></p><cite id="qaut"></cite></div>
   <button class="hatcard" id="hatCard"><span>🎩</span><div><b>Saca una pregunta del sombrero</b><small>¿No sabes qué escribir? Mete la mano y responde lo que salga.</small></div></button>
   <div class="chips" id="filters"></div>
@@ -140,6 +160,7 @@ h2{font-size:26px;line-height:1.1;margin:8px 4px 4px;text-wrap:balance}
 .linkish{color:var(--blue);font-weight:800;min-height:32px;padding:0;font-size:14px}
 </style>
 <section id="v-ayuda" class="hide">
+  <div class="card" style="margin-top:0"><b>🔠 Tamaño de letra</b><div class="row"><button class="hat" id="zMinus" aria-label="Letra más pequeña">A−</button><span id="zLabel" style="font-weight:800;min-width:90px;text-align:center"></span><button class="hat" id="zPlus" aria-label="Letra más grande" style="font-size:20px">A+</button></div></div>
   <h2>Ayuda ahora mismo</h2>
   <div class="warn"><b>Si estás en peligro inmediato, llama al 911.</b> Te Abrazo es un espacio de escucha entre personas. No sustituye la terapia ni la atención de emergencia.</div>
   <div class="line"><div><b>Línea 988 (Estados Unidos)</b><small>Llama al 988 y marca 2 para español, o envía AYUDA por texto al 988. Gratis, 24 horas.</small></div><span class="num">988</span></div>
@@ -209,6 +230,11 @@ nav button.on{color:var(--blue)}
   <button class="big" id="publish" disabled>Publicar en el muro</button>
 </div></div>
 
+<div class="sheet hide" id="notif"><div class="panel">
+  <h3>🔔 Avisos<button id="closeN" aria-label="Cerrar">✕</button></h3>
+  <p class="note" style="margin:0 0 8px">Tu seudónimo: <b id="who"></b></p>
+  <div id="nlist"></div>
+</div></div>
 <div class="sheet hide" id="onboard"><div class="panel ob" id="obPanel"></div></div>
 
 <script>
@@ -303,11 +329,11 @@ $('publish').onclick=async()=>{
 };
 
 /* Navegación */
-function go(v){view=v;$('compose').classList.add('hide');['muro','soltar','silencio','ayuda','moderar'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
+function go(v){view=v;$('compose').classList.add('hide');$('notif').classList.add('hide');['muro','soltar','silencio','ayuda','moderar'].forEach(x=>$('v-'+x).classList.toggle('hide',x!==v));
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===v));$('fab').classList.toggle('hide',v!=='muro');
  if(v==='silencio')buildNight();if(v==='muro')loadFeed();if(v==='moderar')loadQueue();scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){go(b.dataset.go);if(b.id==='rulesLink')$('reglas').scrollIntoView()}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='muro')loadFeed()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadNotif();if(view==='muro')loadFeed()}});
 
 /* Panel de moderación (solo administradores) */
 let banAsk=null;
@@ -365,16 +391,20 @@ aaRender();
 let tmp={name:rnd(A1)+rnd(A2),av:rnd(AV)};
 function ob(step){const P=$('obPanel');$('onboard').classList.remove('hide');
  if(step===1)P.innerHTML=`<div class="hero">🫂</div><h3>Bienvenido a Te Abrazo</h3><p>Este es tu espacio seguro, anónimo y libre de juicios. Aquí no estás solo.</p><button class="big" id="ob1">Entrar al espacio</button>`;
- if(step===2)P.innerHTML=`<div class="hero" id="obAv">${tmp.av}</div><h3>Tu nombre aquí dentro</h3><p>No usamos tu nombre real. Elige un seudónimo o deja que te sugiramos uno.</p><input id="obName" maxlength="24" value="${esc(tmp.name)}"><div class="row" style="justify-content:center"><button class="hat" id="obDice">🎲 Sugerirme otro</button></div><button class="big" id="ob2">Confirmar mi seudónimo</button>`;
+ if(step===2)P.innerHTML=`<div class="hero" id="obAv">${tmp.av}</div><h3>Tu nombre aquí dentro</h3><p>No usamos tu nombre real. Elige un seudónimo o deja que te sugiramos uno.</p><input id="obName" maxlength="24" value="${esc(tmp.name)}"><p class="note" id="obErr" style="color:var(--red);font-weight:800;margin:6px 0 0"></p><div class="row" style="justify-content:center"><button class="hat" id="obDice">🎲 Sugerirme otro</button></div><button class="big" id="ob2">Confirmar mi seudónimo</button>`;
  if(step===3)P.innerHTML=`<div class="hero">🤝</div><h3>Nuestro compromiso</h3><ol><li>Esto es un espacio de escucha y desahogo. <b>No reemplaza la terapia ni la atención de emergencia.</b></li><li>Detrás de cada publicación hay una persona. Nos tratamos con respeto.</li><li>Solo se ve tu seudónimo, nunca tu nombre real.</li><li>Si estás en peligro, el botón <b>Ayuda ahora</b> siempre está arriba.</li></ol><button class="big" id="ob3">Acepto y entiendo</button>`;
  const on=(id,f)=>{const el=$(id);if(el)el.onclick=f};
  on('ob1',()=>ob(2));
- on('obDice',()=>{tmp={name:rnd(A1)+rnd(A2),av:rnd(AV)};$('obName').value=tmp.name;$('obAv').textContent=tmp.av});
- on('ob2',()=>{const v=$('obName').value.trim();if(v.length<2)return;tmp.name=v;ob(3)});
+ on('obDice',async()=>{let n;for(let i=0;i<6;i++){n=rnd(A1)+rnd(A2)+(i>2?Math.floor(Math.random()*90+10):'');const {data}=await sb.rpc('name_available',{n});if(data!==false)break}
+  tmp={name:n,av:rnd(AV)};$('obName').value=tmp.name;$('obAv').textContent=tmp.av;$('obErr').textContent=''});
+ on('ob2',async()=>{const v=$('obName').value.trim();if(v.length<2){$('obErr').textContent='Escribe al menos 2 letras.';return}
+  const {data,error}=await sb.rpc('name_available',{n:v});if(!error&&data===false){$('obErr').textContent='Ese nombre ya está en uso. Elige otro o toca 🎲.';return}
+  tmp.name=v;ob(3)});
  on('ob3',async()=>{$('ob3').disabled=true;$('ob3').textContent='Entrando…';
   let {data:{session}}=await sb.auth.getSession();
   if(!session){const r=await sb.auth.signInAnonymously();if(r.error){msg('No se pudo entrar. Revisa tu conexión.');ob(3);return}session=r.data.session}
   const {error}=await sb.from('profiles').insert({id:session.user.id,name:tmp.name,avatar:tmp.av});
+  if(error&&/name_unique/.test(error.message||'')){ob(2);$('obErr').textContent='Alguien tomó ese nombre hace un momento. Elige otro.';return}
   if(error&&error.code!=='23505'){msg('No se pudo guardar tu seudónimo.');ob(3);return}
   boot()});
 }
@@ -397,6 +427,55 @@ function dailyQuote(){const d=new Date(),doy=Math.floor((d-new Date(d.getFullYea
  $('qday').textContent='Cita del día · '+d.toLocaleDateString('es',{day:'numeric',month:'long'});$('qtxt').textContent='“'+q[0]+'”';$('qaut').textContent='— '+q[1]}
 $('hatCard').onclick=()=>{$('fab').click();$('hatBtn').click()};
 
+
+/* ===== ¿Cómo te sientes hoy? (privado: solo lo ve la persona) ===== */
+const FACES=[[5,'😄','Muy bien'],[4,'🙂','Bien'],[3,'😐','Normal'],[2,'😔','Mal'],[1,'😢','Muy mal']];
+const FACE=Object.fromEntries(FACES.map(f=>[f[0],f[1]]));
+const MOODMSG={5:'¡Qué alegría! Guarda este día en el corazón y, si puedes, regálale un abrazo a alguien en el muro.',4:'Qué bueno. Que el día siga tranquilo para ti.',3:'Días normales también cuentan. Aquí estamos si algo cambia.',2:'Lamento que hoy pese. Está bien no estar bien. Puedes escribirlo en el muro o soltarlo en el papel.',1:'Te mando un abrazo muy fuerte. No tienes que cargar esto solo. Si lo necesitas, las líneas de Ayuda están abiertas 24 horas.'};
+const dstr=d=>d.toLocaleDateString('en-CA');
+let moods=[],moodJust=null;
+async function loadMoods(){const from=new Date();from.setDate(from.getDate()-6);
+ const {data}=await sb.from('moods').select('day,mood').gte('day',dstr(from)).order('day');moods=data||[];renderMood()}
+function renderMood(){const B=$('moodBox'),today=dstr(new Date()),t=moods.find(m=>m.day===today);
+ if(!t){B.innerHTML=`<b>¿Cómo te sientes hoy?</b><div class="faces">${FACES.map(f=>`<button data-m="${f[0]}"><span>${f[1]}</span>${f[2]}</button>`).join('')}</div><p class="note" style="margin:8px 0 0">Solo tú lo ves.</p>`;return}
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const m=moods.find(x=>x.day===dstr(d));days.push(`<i>${m?FACE[m.mood]:'·'}<small>${d.toLocaleDateString('es',{weekday:'narrow'})}</small></i>`)}
+ const last3=[0,1,2].map(i=>{const d=new Date();d.setDate(d.getDate()-i);const m=moods.find(x=>x.day===dstr(d));return m&&m.mood<=2}).every(Boolean);
+ B.innerHTML=`<b>Tu semana</b> <button class="linkish" data-m="edit" style="margin-left:6px">Cambiar hoy</button><div class="week">${days.join('')}</div>${moodJust?`<p class="moodmsg">${esc(MOODMSG[moodJust])}</p>`:''}${last3?`<div class="alertcard">💙 Llevas varios días sintiéndote mal. No tienes que pasar por esto solo. <button class="linkish" data-go="ayuda">Ver líneas de ayuda</button></div>`:''}`}
+$('moodBox').onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;
+ if(b.dataset.m==='edit'){moods=moods.filter(m=>m.day!==dstr(new Date()));moodJust=null;renderMood();return}
+ const v=Number(b.dataset.m),day=dstr(new Date());
+ const {error}=await sb.from('moods').upsert({user_id:me.id,mood:v,day},{onConflict:'user_id,day'});
+ if(error){msg('No se pudo guardar tu ánimo.');return}
+ moods=moods.filter(m=>m.day!==day).concat({day,mood:v});moodJust=v;renderMood()};
+
+/* ===== Avisos: abrazos y respuestas a mis publicaciones ===== */
+let notes=[];
+async function loadNotif(){if(!me)return;
+ const {data:mine}=await sb.from('posts').select('id,body').eq('author',me.id).order('created_at',{ascending:false}).limit(100);
+ if(!mine||!mine.length){notes=[];paintBadge();return}
+ const ids=mine.map(p=>p.id),body=Object.fromEntries(mine.map(p=>[p.id,p.body]));
+ const [h,c]=await Promise.all([
+  sb.from('hugs').select('post_id,user_id,created_at').in('post_id',ids).neq('user_id',me.id).order('created_at',{ascending:false}).limit(50),
+  sb.from('comment_feed').select('post_id,author,name,avatar,body,created_at').in('post_id',ids).neq('author',me.id).order('created_at',{ascending:false}).limit(50)]);
+ const hs=h.data||[],uids=[...new Set(hs.map(x=>x.user_id))];
+ let pm={};if(uids.length){const {data:pr}=await sb.from('profiles').select('id,name,avatar').in('id',uids);pm=Object.fromEntries((pr||[]).map(x=>[x.id,x]))}
+ notes=[...hs.map(x=>({k:'hug',at:x.created_at,who:pm[x.user_id]?.name||'Alguien',av:pm[x.user_id]?.avatar||'🫂',post:body[x.post_id]})),
+  ...(c.data||[]).map(x=>({k:'com',at:x.created_at,who:x.name,av:x.avatar,txt:x.body,post:body[x.post_id]}))]
+  .sort((a,b)=>b.at.localeCompare(a.at)).slice(0,40);
+ paintBadge()}
+let seenMem=S.get('seen','1970-01-01T00:00:00Z');const seen=()=>seenMem;
+function paintBadge(){const n=notes.filter(x=>x.at>seen()).length;$('badge').textContent=n>9?'9+':n;$('badge').classList.toggle('hide',!n)}
+$('bell').onclick=()=>{const last=seen();
+ $('nlist').innerHTML=notes.length?notes.map(x=>`<div class="ni ${x.at>last?'new':''}"><span>${x.k==='hug'?'🫂':'💬'}</span><div>${x.k==='hug'?`<b>${esc(x.who)}</b> te abrazó`:`<b>${esc(x.who)}</b> te respondió: “${esc(x.txt.slice(0,120))}”`}<small>${ago(x.at)} · en “${esc((x.post||'').slice(0,50))}…”</small></div></div>`).join(''):'<p class="empty">Todavía no tienes avisos. Cuando alguien abrace o responda tus publicaciones, aparecerá aquí.</p>';
+ $('notif').classList.remove('hide');if(notes.length&&notes[0].at>last){seenMem=notes[0].at;S.set('seen',seenMem)}paintBadge()};
+$('closeN').onclick=()=>$('notif').classList.add('hide');
+setInterval(()=>{if(!document.hidden)loadNotif()},60000);
+/* Tamaño de letra (se guarda en este teléfono) */
+const ZOOMS=[[1,'Normal'],[1.15,'Grande'],[1.3,'Más grande'],[1.5,'Enorme']];
+let zi=Math.min(Math.max(Number(S.get('zoom',0))||0,0),ZOOMS.length-1);
+function applyZ(){document.documentElement.style.setProperty('--z',ZOOMS[zi][0]);$('zLabel').textContent=ZOOMS[zi][1];$('zMinus').disabled=zi===0;$('zPlus').disabled=zi===ZOOMS.length-1;S.set('zoom',zi)}
+$('zMinus').onclick=()=>{if(zi>0){zi--;applyZ()}};$('zPlus').onclick=()=>{if(zi<ZOOMS.length-1){zi++;applyZ()}};applyZ();
+
 async function boot(){
  const {data:{session}}=await sb.auth.getSession();
  if(!session){ob(1);return}
@@ -406,7 +485,7 @@ async function boot(){
  $('who').textContent=me.avatar+' '+me.name;
  if(me.banned){$('fab').classList.add('hide');msg('Tu cuenta fue bloqueada por no respetar las reglas.')}
  const {data:adm}=await sb.rpc('is_admin');isAdmin=!!adm;$('navMod').classList.toggle('hide',!isAdmin);
- dailyQuote();renderFilters();loadFeed();
+ dailyQuote();renderFilters();loadFeed();loadMoods();loadNotif();
 }
 dailyQuote();boot();
 }
