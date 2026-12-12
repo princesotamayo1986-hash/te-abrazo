@@ -120,15 +120,19 @@ h2{font-size:26px;line-height:1.1;margin:8px 4px 4px;text-wrap:balance}
 .lead{color:var(--mute);margin:0 4px 14px;font-size:15px}
 .big{width:100%;margin-top:14px;background:var(--blue);color:#fff;font-weight:900;font-size:17px;min-height:52px;border-radius:16px}
 .big:disabled{opacity:.4}
+.big.alt{background:var(--coral2);color:var(--ink);margin-top:10px;border:1px solid var(--line)}
 .after{text-align:center;padding:30px 10px}
 .after p{font-size:20px;font-weight:800;margin:0 0 6px}
 </style>
 <section id="v-soltar" class="hide">
   <h2>Escribe y suéltalo</h2>
-  <p class="lead">Escribe lo que cargas, sin filtro. Al tocar “Soltar”, se deshace en polvo. No se guarda en ningún lado.</p>
+  <p class="lead">Escribe lo que cargas, sin filtro. Tú decides: soltarlo y que se deshaga en polvo (no se guarda en ningún lado), o compartirlo en el muro para que alguien te lea.</p>
   <div class="paper" id="paper"><textarea id="vent" placeholder="Hoy siento que..."></textarea><canvas id="dust"></canvas></div>
   <div class="after hide" id="after"><p>Ya lo soltaste.</p><span class="lead">Respira hondo una vez. Lo que sentiste era real, y no tienes que cargarlo solo.</span></div>
-  <button class="big" id="letgo" disabled>Soltar 🍃</button>
+  <div class="risk hide" id="vrisk">💙 Lo que escribiste suena muy duro. No tienes que cargarlo solo: puedes hablar <b>ahora</b> con alguien llamando o escribiendo al <b>988</b> (marca 2 para español). Si estás en peligro, llama al <b>911</b>. <button class="linkish" data-go="ayuda">Ver todas las líneas de ayuda</button></div>
+  <button class="big" id="letgo" disabled>Soltar y borrar 🍃</button>
+  <button class="big alt" id="share" disabled>Prefiero que alguien me lea 🫂</button>
+  <p class="note" style="text-align:center;margin-top:6px">“Que alguien me lea” lo publica en el muro con tu seudónimo, y otros podrán abrazarte o responderte.</p>
 </section>
 
 <style>
@@ -357,7 +361,8 @@ $('queue').onclick=async e=>{const b=e.target.closest('[data-m]');if(!b)return;c
  msg(r&&r.error?'No se pudo: '+r.error.message:'Hecho.');loadQueue()};
 
 /* Soltar: texto a polvo */
-$('vent').oninput=()=>$('letgo').disabled=!$('vent').value.trim();
+$('vent').oninput=()=>{const v=$('vent').value;$('letgo').disabled=!v.trim();$('share').disabled=v.trim().length<10;$('vrisk').classList.toggle('hide',!RISK.test(v))};
+$('share').onclick=()=>{const v=$('vent').value.trim();if(v.length<10)return;go('muro');$('qtext').value=v;$('fab').click();$('vent').value='';$('vent').oninput()};
 $('letgo').onclick=()=>{
  const ta=$('vent'),cv=$('dust'),box=$('paper'),W=box.clientWidth,H=box.clientHeight,ctx=cv.getContext('2d'),dpr=1;
  cv.width=W;cv.height=H;ctx.font='18px Nunito, sans-serif';ctx.fillStyle=getComputedStyle(ta).color;
@@ -365,9 +370,9 @@ $('letgo').onclick=()=>{
  lines.slice(0,Math.floor((H-20)/32)).forEach(l=>{ctx.fillText(l,18,y);y+=32});
  const img=ctx.getImageData(0,0,W,H).data,parts=[];
  for(let py=0;py<H;py+=3)for(let px=0;px<W;px+=3){const i=(py*W+px)*4;if(img[i+3]>120)parts.push({x:px,y:py,vx:Math.random()*1.6+.3,vy:-Math.random()*1.4-.2,d:Math.random()*40,c:`rgb(${img[i]},${img[i+1]},${img[i+2]})`})}
- ta.style.visibility='hidden';$('letgo').disabled=true;let f=0;
+ ta.style.visibility='hidden';$('letgo').disabled=true;$('share').disabled=true;let f=0;
  const step=()=>{ctx.clearRect(0,0,W,H);f++;let alive=0;for(const p of parts){if(f<p.d){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,2,2);alive++;continue}p.x+=p.vx;p.y+=p.vy;p.vy-=.01;const a=1-(f-p.d)/90;if(a>0){ctx.globalAlpha=a;ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,2,2);alive++}}ctx.globalAlpha=1;
-  if(alive&&f<220)requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);ta.value='';ta.style.visibility='';box.classList.add('hide');$('after').classList.remove('hide');setTimeout(()=>{box.classList.remove('hide');$('after').classList.add('hide')},6000)}};
+  if(alive&&f<220)requestAnimationFrame(step);else{ctx.clearRect(0,0,W,H);ta.value='';ta.style.visibility='';box.classList.add('hide');$('after').classList.remove('hide');setTimeout(()=>{box.classList.remove('hide');$('after').classList.add('hide');$('vrisk').classList.add('hide')},6000)}};
  requestAnimationFrame(step);
 };
 
