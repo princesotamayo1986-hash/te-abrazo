@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Te Abrazo se mudó 🫂</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:#eef2f8;color:#14213d;text-align:center;padding:24px;box-sizing:border-box}
+.c{max-width:380px}.h{font-size:64px}h1{font-size:24px;margin:8px 0}p{color:#62708a;font-size:17px}
+a{display:inline-block;margin-top:14px;background:#2952a3;color:#fff;font-weight:800;padding:14px 22px;border-radius:16px;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="c">
+  <div class="h">🫂</div>
+  <h1>Te Abrazo tiene casa nueva</h1>
+  <p>Te estamos llevando, con tu misma cuenta…</p>
+  <a href="https://teabrazodesdeelalma.github.io/">Ir a Te Abrazo</a>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(async () => {
+  const NUEVA = 'https://teabrazodesdeelalma.github.io/';
+  try {
+    const sb = window.supabase.createClient('https://vfjpqiwswqeymtwqpflf.supabase.co', 'sb_publishable_RIfTWOX_s2FyruUcWz_kNg_j37pRPN-');
+    let { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      const r = await sb.auth.refreshSession();
+      if (r.data && r.data.session) session = r.data.session;
+      location.replace(NUEVA + '#access_token=' + encodeURIComponent(session.access_token) +
+        '&refresh_token=' + encodeURIComponent(session.refresh_token) +
+        '&expires_in=' + (session.expires_in || 3600) + '&token_type=bearer&type=migracion');
+      return;
+    }
+  } catch (e) {}
+  location.replace(NUEVA);
+})();
+</script>
+</body>
+</html>
